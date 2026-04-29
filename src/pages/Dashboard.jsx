@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import CreateCampaignModal from "../components/CreateCampaignModal";
 
@@ -22,6 +22,18 @@ const TYPE_MAP = {
   SMS: { color: "var(--violet-400)", bg: "rgba(139,92,246,0.1)", icon: "📱" },
   Email: { color: "var(--orange-400)", bg: "rgba(249,115,22,0.1)", icon: "✉️" },
   WhatsApp: { color: "#25d366", bg: "rgba(37,211,102,0.1)", icon: "💬" },
+};
+
+const getLocalGreeting = () => {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const localHour = Number(
+    new Intl.DateTimeFormat(undefined, { timeZone, hour: "numeric", hour12: false }).format(new Date())
+  );
+
+  if (localHour >= 5 && localHour < 12) return "Good morning";
+  if (localHour >= 12 && localHour < 17) return "Good afternoon";
+  if (localHour >= 17 && localHour < 21) return "Good evening";
+  return "Good night";
 };
 
 // Mini bar chart using SVG
@@ -138,6 +150,12 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [period, setPeriod] = useState("7d");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [greeting, setGreeting] = useState(getLocalGreeting());
+
+  useEffect(() => {
+    const intervalId = setInterval(() => setGreeting(getLocalGreeting()), 60000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   const deliveryData = [12400, 15600, 11200, 18900, 16700, 21300, 19800];
   const sentData = [13000, 16200, 12100, 20000, 17500, 22800, 21200];
@@ -153,7 +171,7 @@ export default function Dashboard() {
     <div className="dashboard-page">
       <div className="page-header">
         <div className="page-header-left">
-          <h1 className="page-title">Good morning, {user?.name?.split(" ")[0]} 👋</h1>
+          <h1 className="page-title">{greeting}, {user?.name?.split(" ")[0] || "there"} 👋</h1>
           <p className="page-subtitle">Here's what's happening with your campaigns today.</p>
         </div>
         <div className="page-header-actions">
